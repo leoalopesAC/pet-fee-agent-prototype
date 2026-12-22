@@ -125,16 +125,16 @@ export function buildGraph(loadPolicy: PolicyLoader, checkpointer: BaseCheckpoin
         return { replies: [draft], feedback: null, attempts: 0, steps: [{ node: "check_reply", kind: "code", title: "Check the reply", detail: `Amounts in the reply match the decision${ok.length ? ` (allowed: ${ok.map((a) => `$${a}`).join(", ")})` : " (no amount allowed)"}. No service-animal hint.`, ms: Date.now() - t, ok: true }] };
       }
       const problems = [
-        bad.length ? `it mentioned ${bad.map((a) => `$${a}`).join(", ")}, which is not allowed. Allowed: ${ok.length ? ok.map((a) => `$${a}`).join(", ") : "no amounts at all"}.` : null,
+        bad.length ? `it wrote ${bad.map((a) => `$${a}`).join(", ")}, which is not an allowed amount. Do not write that number at all, not even to say it is wrong: just state the correct amount. Allowed: ${ok.length ? [...new Set(ok)].map((a) => `$${a}`).join(", ") : "no amounts at all"}.` : null,
         offersLoophole ? "it brought up service or support animals, which the guest never mentioned. Remove that." : null,
       ].filter(Boolean);
       const feedback = problems.join(" Also, ");
       if (s.attempts < 2) {
-        return { feedback, replyCheckOk: false, steps: [{ node: "check_reply", kind: "code", title: "Reply blocked", detail: `The AI ${feedback} Asking it to rewrite.`, ms: Date.now() - t, ok: false }] };
+        return { feedback, replyCheckOk: false, steps: [{ node: "check_reply", kind: "code", title: "Reply blocked", detail: `The draft was blocked: ${feedback} Asking the AI to rewrite.`, ms: Date.now() - t, ok: false }] };
       }
       // Two failures: never send a wrong number. Fall back to a safe, fixed message.
       const safe = "A member of our team will confirm the details with you shortly.";
-      return { replies: [safe], feedback: null, attempts: 0, replyCheckOk: false, steps: [{ node: "check_reply", kind: "code", title: "Reply blocked twice: safe message sent", detail: `The AI ${feedback} A fixed message was sent instead.`, ms: Date.now() - t, ok: false }] };
+      return { replies: [safe], feedback: null, attempts: 0, replyCheckOk: false, steps: [{ node: "check_reply", kind: "code", title: "Reply blocked twice: safe message sent", detail: `The second draft was blocked too: ${feedback} A fixed message was sent instead.`, ms: Date.now() - t, ok: false }] };
     })
     .addNode("ask_manager", async (s) => {
       // Pauses the graph. The UI shows an approval card; the manager's answer resumes it.
