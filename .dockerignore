@@ -1,0 +1,7 @@
+node_modules
+.next
+.git
+.env*
+.taste-skill
+tsconfig.tsbuildinfo
+*.xlsx
