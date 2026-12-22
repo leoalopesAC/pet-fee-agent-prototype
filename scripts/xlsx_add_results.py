@@ -16,9 +16,11 @@ green = PatternFill("solid", fgColor="D9F2E6"); red = PatternFill("solid", fgCol
 thin = Side(style="thin", color="D0D5DD"); box = Border(left=thin, right=thin, top=thin, bottom=thin)
 wrap = Alignment(wrap_text=True, vertical="top")
 
-def fresh(name, index):
+BASE = wb.sheetnames.index("Test scenarios") + 1 if "Test scenarios" in wb.sheetnames else len(wb.sheetnames)
+def fresh(name, offset):
     if name in wb.sheetnames: del wb[name]
-    return wb.create_sheet(name, index)
+    base = wb.sheetnames.index("Test scenarios") + 1 if "Test scenarios" in wb.sheetnames else len(wb.sheetnames)
+    return wb.create_sheet(name, base + offset)
 
 def header(ws, row, cols, widths):
     for i, (c, w) in enumerate(zip(cols, widths), start=1):
@@ -32,7 +34,7 @@ lab = {m["id"]: m["lab"] for m in data["models"]}
 date = lambda s: datetime.fromisoformat(s.replace("Z", "+00:00")).strftime("%b %d, %H:%M") if s else ""
 
 # ---------- Model comparison ----------
-mc = fresh("Model comparison", 2)
+mc = fresh("Model comparison", 0)
 mc["A1"] = "Model comparison: same 40 test cases, same prompts, same judge"; mc["A1"].font = Font(name=F, size=12, bold=True, color=NAVY)
 mc["A2"] = "Measured, not estimated: cost is what OpenRouter charged for the agent's calls (the judge's cost is separate). Latest full run per model."; mc["A2"].font = small
 cols = ["Model", "Lab", "Passed (of 40)", "Pass rate", "Right decision", "Right fee", "Fee cases", "Broke a 'must not'", "Tone (1-5)", "Errors", "Cost of the 40 cases ($)", "Cost per 1,000 messages ($)", "Cost per correct answer ($)", "Avg response time (s)", "Prompt", "Run"]
@@ -66,7 +68,7 @@ for k, t in enumerate(notes): mc.cell(row=n + k, column=1, value=t).font = small
 mc.freeze_panes = "B5"
 
 # ---------- Results by case ----------
-rc = fresh("Results by case", 3)
+rc = fresh("Results by case", 1)
 models = [r["model"] for r in rows]
 cols = ["#", "Category", "Client", "Guest message", "Expected"] + [label.get(m, m) for m in models]
 header(rc, 1, cols, [5, 13, 8, 46, 16] + [17] * len(models))
@@ -97,7 +99,7 @@ for j in range(len(models)):
 rc.freeze_panes = "F2"
 
 # ---------- Replies (details) ----------
-rp = fresh("Replies", 4)
+rp = fresh("Replies", 2)
 cols = ["#", "Model", "Pass", "Expected", "Got", "Guest message", "Reply sent", "Judge's note", "Tone"]
 header(rp, 1, cols, [5, 18, 6, 16, 16, 40, 60, 40, 6])
 i = 2
@@ -114,7 +116,7 @@ for c in data["cases"]:
 rp.freeze_panes = "C2"; rp.auto_filter.ref = f"A1:I{i-1}"
 
 # ---------- Run history ----------
-rh = fresh("Run history", 5)
+rh = fresh("Run history", 3)
 rh["A1"] = "Run history: every full run of the 40 cases, oldest first. This is how we got to the current result."; rh["A1"].font = Font(name=F, size=12, bold=True, color=NAVY)
 cols = ["When", "What changed", "Prompt", "Prompt change", "Model", "Passed (of 40)", "Pass rate", "Cost of 40 cases ($)", "Cost per 1,000 messages ($)"]
 header(rh, 3, cols, [14, 30, 8, 46, 22, 9, 9, 12, 12])
@@ -128,4 +130,8 @@ for k, r in enumerate(data["history"]):
     for col in (7, 9): rh.cell(row=i, column=col).font = body; rh.cell(row=i, column=col).border = box
 rh.freeze_panes = "A4"
 
+rm = wb["Read me"]
+for row in rm.iter_rows(min_row=1):
+    if row[0].value == "Tabs added later":
+        row[0].value = "Result tabs"; row[1].value = "Model comparison, Results by case, Replies and Run history come from the real test runs (refreshed by scripts/xlsx_add_results.py)."
 wb.save(path); print("updated", path, wb.sheetnames)
