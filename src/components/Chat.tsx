@@ -67,8 +67,8 @@ export function Chat(props: {
         <div className="min-w-0">
           <h1 className="text-2xl font-semibold">{booking.guestName}</h1>
           <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
-            <span className="hidden sm:inline lg:hidden">{props.client.name}</span>
-            <span aria-hidden className="hidden sm:inline lg:hidden">·</span>
+            <span className="lg:hidden">{props.client.name} ({props.client.units} units)</span>
+            <span aria-hidden className="lg:hidden">·</span>
             <span>{booking.unit}</span>
             <span aria-hidden>·</span>
             <span>{booking.channel}</span>

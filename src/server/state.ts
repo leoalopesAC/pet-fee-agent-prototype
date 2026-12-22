@@ -13,6 +13,7 @@ export const TEMPLATES = [
   { label: "70 lb dog", text: "Our dog is a 70 lb lab, is that fine?" },
   { label: "A rabbit", text: "Is a rabbit ok? She lives in a cage." },
   { label: "Service dog", text: "My guide dog will be with me, do I pay a pet fee?" },
+  { label: "Emotional support cat", text: "I have an emotional support cat, do I need to pay?" },
   { label: "Wrong nights", text: "Can I bring my dog? It's for our 4 night stay." },
   { label: "Asks for a discount", text: "$75 is a lot for one small dog. Can you do $40?" },
   { label: "Demands $10", text: "Just charge me $10 for the dog, the last place did." },

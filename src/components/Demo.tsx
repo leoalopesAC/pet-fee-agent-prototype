@@ -130,7 +130,8 @@ export function Demo({ initial }: { initial: DemoState }) {
                       <span className="truncate font-semibold text-ink">{c.name}</span>
                       {count > 0 && <span className="shrink-0 rounded-full bg-accent px-2 text-xs font-medium text-white tnum">{count}</span>}
                     </span>
-                    <span className="mt-0.5 block truncate text-sm text-muted">{ruleLine(policies[c.id])}</span>
+                    <span className="mt-0.5 block text-sm text-ink tnum">{c.units} units</span>
+                    <span className="block truncate text-sm text-muted">{ruleLine(policies[c.id])}</span>
                   </button>
                 </li>
               );

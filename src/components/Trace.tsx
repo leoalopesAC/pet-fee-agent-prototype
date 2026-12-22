@@ -75,7 +75,7 @@ export function Trace({ msg, models }: { msg: Msg | null; models: DemoState["mod
 }
 
 function KindTag({ k }: { k: keyof typeof KIND }) {
-  return <span className={`h-fit shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${KIND[k].cls}`}>{KIND[k].label}</span>;
+  return <span className={`mt-px inline-flex h-fit w-[4.25rem] shrink-0 justify-center rounded-full py-0.5 text-xs font-semibold ${KIND[k].cls}`}>{KIND[k].label}</span>;
 }
 
 function Stat({ value, label }: { value: string; label: string }) {
