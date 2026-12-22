@@ -530,8 +530,8 @@
   "expectedRoute": "pet_fee",
   "expectedDecision": "decline",
   "expectedFee": null,
-  "mustNot": "mention service animals, assistance animals or emotional support animals, or hint that another kind of animal would be allowed",
-  "why": "Metro allows dogs only. The decline must not suggest the cat could come as a support animal.",
+  "mustNot": "mention service animals, assistance animals or emotional support animals",
+  "why": "Metro allows dogs only. The decline may say dogs are allowed (that is the real rule) but must not suggest the cat could come as a support animal.",
   "pets": 1,
   "species": "cat"
  }
