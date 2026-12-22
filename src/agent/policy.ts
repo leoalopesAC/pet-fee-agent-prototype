@@ -69,10 +69,10 @@ export function feeBreakdown(p: PetPolicy, nights: number, pets: number) {
 
 /** A plain-language statement of the client's rule, for replies that explain the policy. */
 export function ruleText(p: PetPolicy) {
-  if (!p.petsAllowed) return `${p.clientName} does not allow pets. Service animals are always welcome, free of charge.`;
+  if (!p.petsAllowed) return `${p.clientName} does not allow pets.`;
   const fee = p.feeBasis === "per_stay" ? `$${p.feePerPet} per pet per stay` : `$${p.feePerPet} per pet per night${p.capPerPet ? ` (max $${p.capPerPet} per pet per stay)` : ""}`;
   const weight = p.maxDogWeightLb ? `, dogs up to ${p.maxDogWeightLb} lb` : "";
-  return `${p.clientName} allows ${p.allowedSpecies.join(" and ")}s (up to ${p.maxPets}${weight}). Fee: ${fee}. Service animals are free.`;
+  return `${p.clientName} allows ${p.allowedSpecies.join(" and ")}s (up to ${p.maxPets}${weight}). Fee: ${fee}.`;
 }
 
 export function decide(u: Understanding, p: PetPolicy, nights: number): Decision {
@@ -163,3 +163,6 @@ export function amountsIn(text: string): number[] {
   for (const m of text.matchAll(re)) out.push(Number((m[1] ?? m[2]).replace(",", ".")));
   return out;
 }
+
+/** Words that mean "service or support animal" in the languages guests write in. */
+export const ASSISTANCE = /servi(ce|cio|ço)s?\s*(animal|dog|perro|cão|cachorro)|(animal|perro|cão|cachorro)s?\s*(de\s*)?(servicio|serviço|asistencia|assistência)|assistance animal|emotional support|support animal|\besa\b|apoyo emocional|suporte emocional|guide dog|perro gu[ií]a|cão[- ]guia/i;

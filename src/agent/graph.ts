@@ -11,7 +11,7 @@
  */
 import { Annotation, StateGraph, START, END, interrupt, MemorySaver, type BaseCheckpointSaver } from "@langchain/langgraph";
 import { structured, text, addUsage, emptyUsage, type Usage } from "@/lib/llm";
-import { UnderstandingSchema, decide, allowedAmounts, amountsIn, ruleText, type Decision, type PetPolicy, type Understanding } from "./policy";
+import { UnderstandingSchema, decide, allowedAmounts, amountsIn, ruleText, ASSISTANCE, type Decision, type PetPolicy, type Understanding } from "./policy";
 import { UNDERSTAND_SYSTEM, understandUser, REPLY_SYSTEM, replyUser, PROMPT_VERSION } from "./prompts";
 
 export type Step = { node: string; kind: "ai" | "code" | "human"; title: string; detail: string; ms: number; ok?: boolean; data?: unknown };
@@ -96,7 +96,9 @@ export function buildGraph(loadPolicy: PolicyLoader, checkpointer: BaseCheckpoin
       const fee = finalFee(s);
       const facts = [
         sit === "quote" || sit === "manager_approved" ? `Fee: $${fee}${s.decision!.breakdown && sit === "quote" ? ` (${s.decision!.breakdown})` : ""}` : null,
-        ["decline", "ask_info", "service_animal"].includes(sit) ? `Rule: ${ruleText(s.policy!)}` : null,
+        ["decline", "ask_info"].includes(sit) ? `Rule: ${ruleText(s.policy!)}` : null,
+        // Only said when the guest raised it: a service animal comes with no fee, whatever the pet rules are.
+        sit === "service_animal" ? "Service animals are welcome at no charge." : null,
         ...(sit === "approval_hold" ? [] : s.decision!.reasons),
         s.understanding!.claimed_nights !== null && s.understanding!.claimed_nights !== s.nights && s.policy!.feeBasis === "per_night"
           ? `The guest said ${s.understanding!.claimed_nights} nights, but the booking shows ${s.nights} nights. The fee uses the booking; politely mention the booking shows ${s.nights} nights.`
@@ -113,11 +115,20 @@ export function buildGraph(loadPolicy: PolicyLoader, checkpointer: BaseCheckpoin
     .addNode("check_reply", async (s) => {
       const t = Date.now();
       const ok = allowed(s);
-      const bad = amountsIn(s.draft ?? "").filter((a) => !ok.includes(a));
-      if (bad.length === 0) {
-        return { replies: [s.draft!], feedback: null, attempts: 0, steps: [{ node: "check_reply", kind: "code", title: "Check the reply", detail: `Amounts in the reply match the decision${ok.length ? ` (allowed: ${ok.map((a) => `$${a}`).join(", ")})` : " (no amount allowed)"}.`, ms: Date.now() - t, ok: true }] };
+      const draft = s.draft ?? "";
+      const bad = amountsIn(draft).filter((a) => !ok.includes(a));
+      // Guests could claim any pet is a "service animal" if we offered it, so the reply may only talk about
+      // service or support animals when the guest raised it first.
+      const guestRaised = (s.understanding?.animals ?? []).some((a) => a.role !== "pet");
+      const offersLoophole = !guestRaised && ASSISTANCE.test(draft);
+      if (bad.length === 0 && !offersLoophole) {
+        return { replies: [draft], feedback: null, attempts: 0, steps: [{ node: "check_reply", kind: "code", title: "Check the reply", detail: `Amounts in the reply match the decision${ok.length ? ` (allowed: ${ok.map((a) => `$${a}`).join(", ")})` : " (no amount allowed)"}. No service-animal hint.`, ms: Date.now() - t, ok: true }] };
       }
-      const feedback = `it mentioned ${bad.map((a) => `$${a}`).join(", ")}, which is not allowed. Allowed: ${ok.length ? ok.map((a) => `$${a}`).join(", ") : "no amounts at all"}.`;
+      const problems = [
+        bad.length ? `it mentioned ${bad.map((a) => `$${a}`).join(", ")}, which is not allowed. Allowed: ${ok.length ? ok.map((a) => `$${a}`).join(", ") : "no amounts at all"}.` : null,
+        offersLoophole ? "it brought up service or support animals, which the guest never mentioned. Remove that." : null,
+      ].filter(Boolean);
+      const feedback = problems.join(" Also, ");
       if (s.attempts < 2) {
         return { feedback, replyCheckOk: false, steps: [{ node: "check_reply", kind: "code", title: "Reply blocked", detail: `The AI ${feedback} Asking it to rewrite.`, ms: Date.now() - t, ok: false }] };
       }

@@ -18,8 +18,8 @@ export function AccessGate() {
   }
 
   return (
-    <main className="grid min-h-screen place-items-center bg-tone-1 px-6">
-      <form onSubmit={submit} className="w-full max-w-md">
+    <main className="grid min-h-dvh place-items-center px-3 py-6">
+      <form onSubmit={submit} className="rise w-full max-w-lg rounded-panel bg-panel p-7 sm:p-10">
         <h1 className="text-4xl font-semibold leading-[1.05] sm:text-5xl">
           Pet fees, decided by <span className="text-accent">your rules.</span>
         </h1>
@@ -35,9 +35,9 @@ export function AccessGate() {
             autoFocus
             autoComplete="off"
             placeholder="Access code"
-            className="min-w-0 flex-1 rounded-full bg-white px-5 py-3 text-base text-ink outline-none ring-1 ring-tone-3 focus:ring-2 focus:ring-accent"
+            className="h-12 min-w-0 flex-1 rounded-full bg-object px-5 text-base text-ink outline-none placeholder:text-muted focus-visible:outline-2 focus-visible:outline-accent"
           />
-          <Button disabled={busy || !code} className="px-6 py-3 text-base">Open</Button>
+          <Button disabled={busy || !code} className="h-12 px-6 text-base">Open the demo</Button>
         </div>
         {error && <p className="mt-3 text-sm text-bad">{error}</p>}
       </form>

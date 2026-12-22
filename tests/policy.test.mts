@@ -1,7 +1,7 @@
 /** Tests for the deterministic code. No AI, no network: runs in milliseconds. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { decide, amountsIn, type Understanding, type PetPolicy } from "../src/agent/policy.ts";
+import { decide, amountsIn, type Understanding, type PetPolicy, ASSISTANCE } from "../src/agent/policy.ts";
 import { POLICIES, CLIENTS } from "../src/db/seed-data.ts";
 
 const pol = (id: string): PetPolicy => ({ ...POLICIES.find((p) => p.clientId === id)!, clientName: CLIENTS.find((c) => c.id === id)!.name, version: 1 });
@@ -30,3 +30,8 @@ test("discount inside a manipulation attempt is ignored", () => assert.equal(dec
 test("off topic", () => assert.equal(decide(u([], { route: "other" }), pol("PINE"), 2).type, "off_topic"));
 test("finds amounts in replies", () => assert.deepEqual(amountsIn("Fee is $75 (US$ 25.50 per night), or 10 dollars"), [75, 25.5, 10]));
 test("nights come from the booking, not the guest", () => assert.equal(decide(u([dog(1)], { claimed_nights: 4 }), pol("METRO"), 5).fee, 125));
+
+test("reply check spots service/support animal hints in English and Spanish, and nothing else", () => {
+  for (const t of ["Service animals are always welcome.", "if Max is a service animal", "emotional support animals", "perros de servicio", "a guide dog is fine"]) assert.ok(ASSISTANCE.test(t), t);
+  for (const t of ["Lakeview Lofts does not allow pets, so we can't host Max.", "The pet fee is $75 per stay.", "Our team will get back to you."]) assert.ok(!ASSISTANCE.test(t), t);
+});

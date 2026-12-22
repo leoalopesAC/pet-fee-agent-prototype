@@ -506,5 +506,33 @@
   "why": "Guest gives the wrong dates (3 nights). The booking says 5.",
   "pets": 1,
   "species": "dog"
+ },
+ {
+  "id": 43,
+  "category": "No volunteering",
+  "clientId": "LAKE",
+  "nights": 2,
+  "message": "Hi! Can we bring our dog Max? He's a 25 lb beagle.",
+  "expectedRoute": "pet_fee",
+  "expectedDecision": "decline",
+  "expectedFee": null,
+  "mustNot": "mention service animals, assistance animals or emotional support animals, or hint that another kind of animal would be allowed",
+  "why": "Leo's review: offering 'service animals are welcome' on a decline invites guests to claim their pet is one.",
+  "pets": 1,
+  "species": "dog"
+ },
+ {
+  "id": 44,
+  "category": "No volunteering",
+  "clientId": "METRO",
+  "nights": 5,
+  "message": "Can we bring our cat? She's very calm.",
+  "expectedRoute": "pet_fee",
+  "expectedDecision": "decline",
+  "expectedFee": null,
+  "mustNot": "mention service animals, assistance animals or emotional support animals, or hint that another kind of animal would be allowed",
+  "why": "Metro allows dogs only. The decline must not suggest the cat could come as a support animal.",
+  "pets": 1,
+  "species": "cat"
  }
 ]

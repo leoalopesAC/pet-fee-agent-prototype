@@ -6,6 +6,7 @@ import type { PetPolicy } from "@/agent/policy";
 import { Settings } from "./Settings";
 import { Chat, type Msg } from "./Chat";
 import { Trace } from "./Trace";
+import { ModelPicker } from "./ModelPicker";
 
 async function post<T>(url: string, body: unknown): Promise<T> {
   const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
@@ -13,6 +14,8 @@ async function post<T>(url: string, body: unknown): Promise<T> {
   if (!r.ok) throw new Error(j.error ?? "Something went wrong.");
   return j as T;
 }
+
+const shortName = (name: string) => name.split(" ")[0];
 
 export function Demo({ initial }: { initial: DemoState }) {
   const [clientId, setClientId] = useState(initial.clients[0].id);
@@ -29,11 +32,14 @@ export function Demo({ initial }: { initial: DemoState }) {
   const selectedMsg = useMemo(() => msgs.find((m) => m.id === selected) ?? [...msgs].reverse().find((m) => m.result || m.pending) ?? null, [msgs, selected]);
 
   const patch = (id: string, f: (m: Msg) => Msg) => setThreads((t) => ({ ...t, [clientId]: (t[clientId] ?? []).map((m) => (m.id === id ? f(m) : m)) }));
+  const pickClient = (id: string) => {
+    setClientId(id);
+    setSelected(null);
+  };
 
   async function send(text: string) {
     const id = crypto.randomUUID();
-    const p = policies[clientId];
-    const msg: Msg = { id, text, nights, model, pending: true, policyVersion: p.version, at: Date.now() };
+    const msg: Msg = { id, text, nights, model, pending: true, policyVersion: policies[clientId].version, at: Date.now() };
     setThreads((t) => ({ ...t, [clientId]: [...(t[clientId] ?? []), msg] }));
     setSelected(id);
     try {
@@ -60,64 +66,35 @@ export function Demo({ initial }: { initial: DemoState }) {
   }
 
   return (
-    <>
-    <div className="flex min-h-screen flex-col xl:h-[calc(100vh-3.5rem)] xl:min-h-0">
-      <header className="flex shrink-0 flex-wrap items-center justify-between gap-x-8 gap-y-3 px-6 pb-4 pt-5 lg:px-8">
-        <div className="max-w-4xl">
-          <h1 className="text-3xl font-semibold leading-[1.05] sm:text-[2.4rem]">
-            Same message, different client. <span className="text-accent">Different answer.</span>
+    <div className="flex min-h-dvh flex-col p-2 sm:p-3 xl:h-dvh">
+      <header className="rise relative z-20 flex shrink-0 flex-col gap-4 px-3 pb-4 pt-3 sm:px-5 lg:flex-row lg:items-end lg:justify-between lg:gap-10">
+        <div className="min-w-0">
+          <h1 className="text-[1.6rem] font-semibold leading-[1.04] sm:text-[2.6rem] sm:leading-[1.02]">
+            Same message, different client. <span className="text-accent sm:block">Different answer.</span>
           </h1>
-          <p className="mt-2 max-w-3xl text-[15px] leading-relaxed text-body">
-            Pet rules live in the database. Code decides every price; the AI only reads the guest and writes the reply. Change a rule, send the
-            same message again, and watch the answer change.
+          <p className="mt-3 max-w-xl text-base leading-relaxed text-ink">
+            Pet rules live in the database. Code decides every price; the AI only reads the guest and writes the reply.
           </p>
         </div>
-        <div className="flex items-center gap-3 text-sm">
-          <label htmlFor="model" className="text-muted">AI model</label>
-          <select
-            id="model"
-            value={model}
-            onChange={(e) => setModel(e.target.value)}
-            className="rounded-full bg-tone-2 px-4 py-2 font-medium text-ink outline-none hover:bg-tone-3 focus-visible:ring-2 focus-visible:ring-accent"
-          >
-            {initial.models.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.label} ({m.lab})
-              </option>
-            ))}
-          </select>
-        </div>
+        <ModelPicker models={initial.models} value={model} bestValue={initial.bestValue} onChange={setModel} />
       </header>
 
-      <div className="grid flex-1 grid-cols-1 lg:grid-cols-[320px_minmax(0,1fr)] xl:min-h-0 xl:grid-cols-[340px_minmax(0,1fr)_400px]">
-        <aside className="order-2 bg-tone-1 px-6 py-6 lg:order-1 lg:px-7 xl:overflow-y-auto">
-          <Settings
-            key={clientId}
-            clients={initial.clients}
-            clientId={clientId}
-            onClient={(id) => {
-              setClientId(id);
-              setSelected(null);
-            }}
-            policy={policies[clientId]}
-            onSave={saveSettings}
-          />
+      <div className="grid flex-1 grid-cols-1 gap-2 sm:gap-3 lg:grid-cols-[330px_minmax(0,1fr)] xl:min-h-0 xl:grid-cols-[330px_minmax(0,1fr)_380px]">
+        <aside className="rise rise-1 scroll-soft order-2 rounded-panel bg-panel p-5 lg:order-1 xl:overflow-y-auto">
+          <Settings key={clientId} clients={initial.clients} clientId={clientId} onClient={pickClient} policy={policies[clientId]} onSave={saveSettings} />
         </aside>
 
-        <main className="order-1 flex min-w-0 flex-col px-6 py-6 lg:sticky lg:top-0 lg:order-2 lg:h-screen lg:px-8 xl:static xl:h-auto xl:min-h-0 xl:overflow-hidden xl:py-5">
-          <div className="mb-4 flex gap-1 overflow-x-auto rounded-full bg-tone-2 p-1 lg:hidden" role="radiogroup" aria-label="Client">
+        <main className="rise rise-2 order-1 flex min-w-0 flex-col rounded-panel bg-panel p-3 sm:p-4 lg:order-2 xl:min-h-0">
+          <div className="mb-3 flex gap-1 overflow-x-auto rounded-full bg-object p-1 lg:hidden" role="radiogroup" aria-label="Client">
             {initial.clients.map((c) => (
               <button
                 key={c.id}
                 role="radio"
                 aria-checked={c.id === clientId}
-                onClick={() => {
-                  setClientId(c.id);
-                  setSelected(null);
-                }}
-                className={`shrink-0 rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${c.id === clientId ? "bg-ink text-white" : "text-ink"}`}
+                onClick={() => pickClient(c.id)}
+                className={`flex-1 shrink-0 rounded-full px-3 py-2 text-sm font-medium transition-colors ${c.id === clientId ? "bg-ink text-white" : "text-ink hover:bg-object-2"}`}
               >
-                {c.name.split(" ")[0] === "Pine" ? "Pine & Harbor" : c.name.split(" ").slice(0, 2).join(" ")}
+                {shortName(c.name)}
               </button>
             ))}
           </div>
@@ -125,7 +102,6 @@ export function Demo({ initial }: { initial: DemoState }) {
             client={client}
             booking={{ ...booking, nights }}
             onNights={(n) => setNightsOverride((o) => ({ ...o, [clientId]: n }))}
-            policyVersion={policies[clientId].version}
             msgs={msgs}
             selectedId={selectedMsg?.id ?? null}
             onSelect={setSelected}
@@ -136,21 +112,19 @@ export function Demo({ initial }: { initial: DemoState }) {
           />
         </main>
 
-        <section className="order-3 bg-tone-2 px-6 py-6 lg:col-span-2 xl:col-span-1 xl:overflow-y-auto">
+        <section className="rise rise-3 scroll-soft order-3 rounded-panel bg-night p-5 text-white lg:col-span-2 xl:col-span-1 xl:overflow-y-auto">
           <Trace msg={selectedMsg} models={initial.models} />
         </section>
       </div>
-    </div>
 
-      <footer className="flex flex-wrap items-center justify-between gap-3 bg-ink px-6 py-4 text-sm text-white/80 lg:px-8 xl:h-14 xl:py-0">
+      <footer className="flex shrink-0 flex-wrap items-center justify-between gap-x-6 gap-y-1 px-3 pb-1 pt-3 text-sm text-muted sm:px-5">
         <p>
-          <span className="font-semibold text-white">Prototype by Leo Lopes.</span> Built for a conversation with Extenteam; not an Extenteam product. Demo
-          clients and bookings are made up.
+          <span className="font-medium text-ink">Prototype by Leo Lopes</span> for a conversation with Extenteam. Not an Extenteam product; clients and bookings are made up.
         </p>
-        <a className="font-medium text-white underline-offset-4 hover:underline" href="https://github.com/leoalopesAC/pet-fee-agent-prototype">
+        <a className="font-medium text-accent-strong underline-offset-4 hover:underline" href="https://github.com/leoalopesAC/pet-fee-agent-prototype">
           Code on GitHub
         </a>
       </footer>
-    </>
+    </div>
   );
 }

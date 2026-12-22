@@ -14,7 +14,7 @@ export default function Page() {
   return (
     <Suspense
       fallback={
-        <div className="grid min-h-screen place-items-center bg-tone-1 px-6">
+        <div className="grid min-h-dvh place-items-center px-6">
           <p className="text-base text-body">Loading the demo clients and their pet rules…</p>
         </div>
       }

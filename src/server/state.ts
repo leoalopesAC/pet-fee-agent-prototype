@@ -1,4 +1,4 @@
-import { asc, desc, eq } from "drizzle-orm";
+import { asc, desc, eq, isNotNull } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { activePolicy } from "@/db/policies";
 import { nightsOf } from "@/db/seed-data";
@@ -23,16 +23,55 @@ export const TEMPLATES = [
   { label: "Off topic", text: "What's the WiFi password?" },
 ];
 
+/**
+ * Each model's latest full test run. The default model is picked from these numbers, not hard-coded:
+ * the highest pass rate, then the lowest cost per message.
+ */
+export async function modelScores() {
+  // Use the newest test batch (same label) that every model has finished, so a run in progress never
+  // skews the comparison. If none is complete, fall back to each model's newest finished run.
+  const runs = await db.select().from(schema.testRuns).where(isNotNull(schema.testRuns.finishedAt)).orderBy(desc(schema.testRuns.finishedAt));
+  const byLabel = new Map<string, Map<string, (typeof runs)[number]>>();
+  for (const r of runs) {
+    const m = byLabel.get(r.label) ?? new Map();
+    if (!m.has(r.model)) m.set(r.model, r);
+    byLabel.set(r.label, m);
+  }
+  const complete = [...byLabel.values()].find((m) => MODELS.every((x) => m.has(x.id)));
+  const latest = complete ?? new Map<string, (typeof runs)[number]>();
+  if (!complete) for (const r of runs) if (!latest.has(r.model)) latest.set(r.model, r);
+  const scores = MODELS.map((m) => {
+    const r = latest.get(m.id);
+    return {
+      id: m.id,
+      passed: r?.passed ?? null,
+      cases: r?.cases ?? null,
+      errors: r?.errors ?? null,
+      costPer1k: r && r.cases ? (r.costUsd / r.cases) * 1000 : null,
+      avgSeconds: r?.avgLatencyMs ? r.avgLatencyMs / 1000 : null,
+      promptVersion: r?.promptVersion ?? null,
+      testedAt: r?.finishedAt?.toISOString() ?? null,
+    };
+  });
+  const ranked = scores
+    .filter((s) => s.passed != null && s.cases)
+    .sort((a, b) => b.passed! / b.cases! - a.passed! / a.cases! || (a.costPer1k ?? 1e9) - (b.costPer1k ?? 1e9));
+  return { scores, bestValue: ranked[0]?.id ?? DEFAULT_MODEL };
+}
+export type ModelScore = Awaited<ReturnType<typeof modelScores>>["scores"][number];
+
 export async function loadState() {
   const clients = await db.select().from(schema.clients).orderBy(asc(schema.clients.units));
   const bookings = await db.select().from(schema.bookings);
+  const { scores, bestValue } = await modelScores();
   const policies = Object.fromEntries(await Promise.all(clients.map(async (c) => [c.id, await activePolicy(c.id)] as const)));
   return {
     clients,
     bookings: bookings.map((b) => ({ ...b, nights: nightsOf(b) })),
     policies,
-    models: MODELS.map(({ id, label, lab }) => ({ id, label, lab })),
-    defaultModel: DEFAULT_MODEL,
+    models: MODELS.map(({ id, label, lab, role }) => ({ id, label, lab, role, score: scores.find((s) => s.id === id)! })),
+    defaultModel: process.env.DEFAULT_MODEL ?? bestValue,
+    bestValue,
     templates: TEMPLATES,
     limits: LIMITS,
   };
