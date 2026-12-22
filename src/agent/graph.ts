@@ -140,7 +140,7 @@ export function buildGraph(loadPolicy: PolicyLoader, checkpointer: BaseCheckpoin
       // Pauses the graph. The UI shows an approval card; the manager's answer resumes it.
       const answer = interrupt({ clientId: s.clientId, proposedFee: s.decision!.fee, breakdown: s.decision!.breakdown, reasons: s.decision!.reasons, summary: s.understanding!.summary }) as ManagerAnswer;
       const what = answer.action === "approve" ? `Approved${s.decision!.fee != null ? ` at $${s.decision!.fee}` : ""}` : answer.action === "counter" ? `Counter-offer: $${answer.amount}` : "Declined";
-      return { manager: answer, steps: [{ node: "ask_manager", kind: "human", title: "Manager answered", detail: `${what}${answer.note ? `. Note: ${answer.note}` : ""}`, ms: 0 }] };
+      return { manager: answer, steps: [{ node: "ask_manager", kind: "human", title: "Owner answered", detail: `${what}${answer.note ? `. Note: ${answer.note}` : ""}`, ms: 0 }] };
     })
     .addEdge(START, "understand")
     .addEdge("understand", "load_settings")

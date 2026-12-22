@@ -2,7 +2,7 @@
 import { config } from "dotenv";
 config({ path: ".env.local", quiet: true });
 const { db, schema, pool } = await import("../src/db/index.ts");
-const { desc, eq, inArray } = await import("drizzle-orm");
+const { desc, inArray } = await import("drizzle-orm");
 const { MODELS } = await import("../src/lib/models.ts");
 const { PROMPT_CHANGELOG } = await import("../src/agent/prompts.ts");
 const { writeFileSync } = await import("node:fs");

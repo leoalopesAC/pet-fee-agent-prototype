@@ -72,7 +72,7 @@ export function ruleText(p: PetPolicy) {
   if (!p.petsAllowed) return `${p.clientName} does not allow pets.`;
   const fee = p.feeBasis === "per_stay" ? `$${p.feePerPet} per pet per stay` : `$${p.feePerPet} per pet per night${p.capPerPet ? ` (max $${p.capPerPet} per pet per stay)` : ""}`;
   const weight = p.maxDogWeightLb ? `, dogs up to ${p.maxDogWeightLb} lb` : "";
-  return `${p.clientName} allows ${p.allowedSpecies.join(" and ")}s (up to ${p.maxPets}${weight}). Fee: ${fee}.`;
+  return `${p.clientName} allows ${p.allowedSpecies.map((sp) => `${sp}s`).join(" and ")} (up to ${p.maxPets}${weight}). Fee: ${fee}.`;
 }
 
 export function decide(u: Understanding, p: PetPolicy, nights: number): Decision {

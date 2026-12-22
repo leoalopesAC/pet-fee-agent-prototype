@@ -51,6 +51,7 @@ export async function savePolicy(clientId: string, patch: Partial<PetPolicy>, ch
   const current = await activePolicy(clientId);
   return db.transaction(async (tx) => {
     await tx.update(schema.petPolicies).set({ active: false }).where(eq(schema.petPolicies.clientId, clientId));
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars -- drop the old row's id and the joined client name
     const { id: _id, clientName: _n, version, ...rest } = { ...current, ...patch, clientId };
     const [row] = await tx
       .insert(schema.petPolicies)

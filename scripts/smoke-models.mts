@@ -9,8 +9,8 @@ for (const model of models) {
   const llm = new ChatOpenRouter({ model, siteName: "Pet fee demo", provider: { require_parameters: true } });
   const t = Date.now();
   try {
-    const msg = await llm.invoke("We are bringing our two cats.", { response_format: { type: "json_schema", json_schema: { name: "pets", schema: js as any, strict: true } } } as any);
+    const msg = await llm.invoke("We are bringing our two cats.", { response_format: { type: "json_schema", json_schema: { name: "pets", schema: js as Record<string, unknown>, strict: true } } } as Parameters<typeof llm.invoke>[1]);
     const parsed = schema.parse(JSON.parse(String(msg.content)));
     console.log("OK  ", model, JSON.stringify(parsed), msg.usage_metadata?.input_tokens, msg.usage_metadata?.output_tokens, Date.now() - t, "ms", JSON.stringify(msg.response_metadata).slice(0,200));
-  } catch (e: any) { console.log("FAIL", model, String(e.message).slice(0, 120)); }
+  } catch (e) { console.log("FAIL", model, String((e as Error).message).slice(0, 120)); }
 }

@@ -49,7 +49,7 @@ export function Demo({ initial }: { initial: DemoState }) {
   const client = initial.clients.find((c) => c.id === clientId)!;
   const booking = initial.bookings.find((b) => b.clientId === clientId)!;
   const nights = nightsOverride[clientId] ?? booking.nights;
-  const msgs = threads[clientId] ?? [];
+  const msgs = useMemo(() => threads[clientId] ?? [], [threads, clientId]);
   const selectedMsg = useMemo(() => msgs.find((m) => m.id === selected) ?? [...msgs].reverse().find((m) => m.result || m.pending) ?? null, [msgs, selected]);
   const modelInfo = initial.models.find((m) => m.id === model)!;
 

@@ -2,7 +2,7 @@ import { config } from "dotenv";
 config({ path: ".env.local", quiet: true });
 const { db, schema, pool } = await import("../src/db/index.ts");
 const { CLIENTS, POLICIES, BOOKINGS } = await import("../src/db/seed-data.ts");
-const cases = (await import("../src/evals/cases.json", { with: { type: "json" } })).default as any[];
+const cases = (await import("../src/evals/cases.json", { with: { type: "json" } })).default as (typeof schema.testCases.$inferInsert)[];
 const { sql } = await import("drizzle-orm");
 
 for (const c of CLIENTS) await db.insert(schema.clients).values(c).onConflictDoUpdate({ target: schema.clients.id, set: c });

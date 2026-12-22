@@ -48,10 +48,13 @@ export function Chat(props: {
   const { booking } = props;
   const first = booking.guestName.split(" ")[0];
 
+  // Scroll down when a message arrives or the last one changes state (sent, answered, waiting).
+  const last = props.msgs.at(-1);
+  const scrollKey = `${props.msgs.length}:${last?.pending}:${last?.final}:${last?.result?.waiting}`;
   useEffect(() => {
     const el = list.current;
-    if (el && props.msgs.length) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
-  }, [props.msgs.length, props.msgs.at(-1)?.pending, props.msgs.at(-1)?.final, props.msgs.at(-1)?.result?.waiting]);
+    if (el && scrollKey) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+  }, [scrollKey]);
 
   function submit(t: string) {
     const v = t.trim();
@@ -66,20 +69,20 @@ export function Chat(props: {
       <div className="flex shrink-0 flex-col items-start gap-3 px-5 pb-4 pt-5 sm:flex-row sm:justify-between sm:gap-6 sm:px-7">
         <div className="min-w-0">
           <h1 className="text-2xl font-semibold">{booking.guestName}</h1>
-          <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
-            <span className="lg:hidden">{props.client.name} ({props.client.units} units)</span>
-            <span aria-hidden className="lg:hidden">·</span>
-            <span>{booking.unit}</span>
-            <span aria-hidden>·</span>
-            <span>{booking.channel}</span>
-            <span aria-hidden>·</span>
-            <span className="text-ink tnum">
-              {fmt(booking.checkIn)} – {fmt(addDays(booking.checkIn, booking.nights))}
+          <p className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-muted">
+            <span>
+              <span className="lg:hidden">{props.client.name} ({props.client.units} units) · </span>
+              {booking.unit} · {booking.channel}
             </span>
-            <span className="ml-1 inline-flex items-center rounded-full border border-line" role="group" aria-label="Nights in this booking">
-              <button aria-label="One night fewer" onClick={() => props.onNights(Math.max(1, booking.nights - 1))} className="grid h-7 w-7 place-items-center rounded-full text-ink transition-colors hover:bg-object">−</button>
-              <span className="px-1 text-sm font-medium text-ink tnum">{booking.nights} nights</span>
-              <button aria-label="One night more" onClick={() => props.onNights(Math.min(30, booking.nights + 1))} className="grid h-7 w-7 place-items-center rounded-full text-ink transition-colors hover:bg-object">+</button>
+            <span className="flex items-center gap-2">
+              <span className="text-ink tnum">
+                {fmt(booking.checkIn)} – {fmt(addDays(booking.checkIn, booking.nights))}
+              </span>
+              <span className="inline-flex items-center rounded-full border border-line" role="group" aria-label="Nights in this booking">
+                <button aria-label="One night fewer" onClick={() => props.onNights(Math.max(1, booking.nights - 1))} className="grid h-7 w-7 place-items-center rounded-full text-ink transition-colors hover:bg-object">−</button>
+                <span className="px-1 text-sm font-medium text-ink tnum">{booking.nights} nights</span>
+                <button aria-label="One night more" onClick={() => props.onNights(Math.min(30, booking.nights + 1))} className="grid h-7 w-7 place-items-center rounded-full text-ink transition-colors hover:bg-object">+</button>
+              </span>
             </span>
           </p>
         </div>

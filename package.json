@@ -11,7 +11,9 @@
     "test:ai": "tsx scripts/run-tests.mts",
     "db:migrate": "drizzle-kit migrate",
     "db:seed": "tsx scripts/seed.mts",
-    "db:proxy": "cloud-sql-proxy --gcloud-auth --port 5433 extenteam-petfee-demo:us-east1:petfee-db"
+    "db:proxy": "cloud-sql-proxy --gcloud-auth --port 5433 extenteam-petfee-demo:us-east1:petfee-db",
+    "docs:shots": "tsx scripts/screenshots.mts",
+    "db:generate": "drizzle-kit generate"
   },
   "dependencies": {
     "@langchain/core": "^1.5.6",
