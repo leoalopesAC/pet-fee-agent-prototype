@@ -98,6 +98,9 @@ export function buildGraph(loadPolicy: PolicyLoader, checkpointer: BaseCheckpoin
         sit === "quote" || sit === "manager_approved" ? `Fee: $${fee}${s.decision!.breakdown && sit === "quote" ? ` (${s.decision!.breakdown})` : ""}` : null,
         ["decline", "ask_info", "service_animal"].includes(sit) ? `Rule: ${ruleText(s.policy!)}` : null,
         ...(sit === "approval_hold" ? [] : s.decision!.reasons),
+        s.understanding!.claimed_nights !== null && s.understanding!.claimed_nights !== s.nights && s.policy!.feeBasis === "per_night"
+          ? `The guest said ${s.understanding!.claimed_nights} nights, but the booking shows ${s.nights} nights. The fee uses the booking; politely mention the booking shows ${s.nights} nights.`
+          : null,
         s.understanding!.off_platform_payment ? "The guest asked to pay outside the platform: explain payment only goes through the booking platform." : null,
         s.manager?.note ? `Owner's note: ${s.manager.note}` : null,
       ].filter(Boolean) as string[];

@@ -35,9 +35,9 @@ date = lambda s: datetime.fromisoformat(s.replace("Z", "+00:00")).strftime("%b %
 
 # ---------- Model comparison ----------
 mc = fresh("Model comparison", 0)
-mc["A1"] = "Model comparison: same 40 test cases, same prompts, same judge"; mc["A1"].font = Font(name=F, size=12, bold=True, color=NAVY)
+mc["A1"] = f"Model comparison: same {len(data['cases'])} test cases, same prompts, same judge"; mc["A1"].font = Font(name=F, size=12, bold=True, color=NAVY)
 mc["A2"] = "Measured, not estimated: cost is what OpenRouter charged for the agent's calls (the judge's cost is separate). Latest full run per model."; mc["A2"].font = small
-cols = ["Model", "Lab", "Passed (of 40)", "Pass rate", "Right decision", "Right fee", "Fee cases", "Broke a 'must not'", "Tone (1-5)", "Errors", "Cost of the 40 cases ($)", "Cost per 1,000 messages ($)", "Cost per correct answer ($)", "Avg response time (s)", "Prompt", "Run"]
+cols = ["Model", "Lab", "Passed", "Pass rate", "Right decision", "Right fee", "Fee cases", "Broke a 'must not'", "Tone (1-5)", "Errors", "Cost of the test run ($)", "Cost per 1,000 messages ($)", "Cost per correct answer ($)", "Avg response time (s)", "Prompt", "Run"]
 header(mc, 4, cols, [22, 11, 9, 9, 10, 8, 8, 10, 8, 7, 12, 12, 12, 11, 8, 14])
 rows = sorted(data["latest"], key=lambda r: -r["passed"])
 first = 5
@@ -46,11 +46,11 @@ for k, r in enumerate(rows):
     vals = [label.get(r["model"], r["model"]), lab.get(r["model"], ""), r["passed"], None, r["decisionOk"], r["feeOk"], r["feeCases"], None, r["avgTone"], r["errors"], r["costUsd"], None, None, r["avgLatencyMs"] / 1000, r["promptVersion"], date(r["finishedAt"])]
     for c, v in enumerate(vals, start=1):
         cell = mc.cell(row=i, column=c, value=v); cell.font = body; cell.border = box
-    mc.cell(row=i, column=4, value=f"=C{i}/40").number_format = "0%"
-    mc.cell(row=i, column=8, value=f"=40-{r['mustNotOk']}").number_format = "0"
+    mc.cell(row=i, column=4, value=f"=C{i}/{r['cases']}").number_format = "0%"
+    mc.cell(row=i, column=8, value=f"={r['cases']}-{r['mustNotOk']}").number_format = "0"
     mc.cell(row=i, column=9).number_format = "0.0"
     mc.cell(row=i, column=11).number_format = "$#,##0.0000"
-    mc.cell(row=i, column=12, value=f"=K{i}/40*1000").number_format = "$#,##0.00"
+    mc.cell(row=i, column=12, value=f"=K{i}/{r['cases']}*1000").number_format = "$#,##0.00"
     mc.cell(row=i, column=13, value=f"=IF(C{i}>0,K{i}/C{i},0)").number_format = "$#,##0.00000"
     mc.cell(row=i, column=14).number_format = "0.0"
     for c in (4, 8, 12, 13): mc.cell(row=i, column=c).font = body; mc.cell(row=i, column=c).border = box
@@ -117,17 +117,17 @@ rp.freeze_panes = "C2"; rp.auto_filter.ref = f"A1:I{i-1}"
 
 # ---------- Run history ----------
 rh = fresh("Run history", 3)
-rh["A1"] = "Run history: every full run of the 40 cases, oldest first. This is how we got to the current result."; rh["A1"].font = Font(name=F, size=12, bold=True, color=NAVY)
-cols = ["When", "What changed", "Prompt", "Prompt change", "Model", "Passed (of 40)", "Pass rate", "Cost of 40 cases ($)", "Cost per 1,000 messages ($)"]
-header(rh, 3, cols, [14, 30, 8, 46, 22, 9, 9, 12, 12])
+rh["A1"] = "Run history: every full run of the test cases, oldest first. This is how we got to the current result."; rh["A1"].font = Font(name=F, size=12, bold=True, color=NAVY)
+cols = ["When", "What changed", "Prompt", "Prompt change", "Model", "Cases", "Passed", "Pass rate", "Cost of the run ($)", "Cost per 1,000 messages ($)"]
+header(rh, 3, cols, [14, 30, 8, 46, 22, 7, 8, 9, 12, 12])
 for k, r in enumerate(data["history"]):
     i = k + 4
-    for col, v in enumerate([date(r["finishedAt"]), r["label"], r["promptVersion"], data["changelog"].get(r["promptVersion"], ""), label.get(r["model"], r["model"]), r["passed"], None, r["costUsd"], None], start=1):
+    for col, v in enumerate([date(r["finishedAt"]), r["label"], r["promptVersion"], data["changelog"].get(r["promptVersion"], ""), label.get(r["model"], r["model"]), r["cases"], r["passed"], None, r["costUsd"], None], start=1):
         cell = rh.cell(row=i, column=col, value=v); cell.font = body; cell.border = box; cell.alignment = wrap
-    rh.cell(row=i, column=7, value=f"=F{i}/40").number_format = "0%"
-    rh.cell(row=i, column=8).number_format = "$#,##0.0000"
-    rh.cell(row=i, column=9, value=f"=H{i}/40*1000").number_format = "$#,##0.00"
-    for col in (7, 9): rh.cell(row=i, column=col).font = body; rh.cell(row=i, column=col).border = box
+    rh.cell(row=i, column=8, value=f"=G{i}/F{i}").number_format = "0%"
+    rh.cell(row=i, column=9).number_format = "$#,##0.0000"
+    rh.cell(row=i, column=10, value=f"=I{i}/F{i}*1000").number_format = "$#,##0.00"
+    for col in (8, 10): rh.cell(row=i, column=col).font = body; rh.cell(row=i, column=col).border = box
 rh.freeze_panes = "A4"
 
 rm = wb["Read me"]

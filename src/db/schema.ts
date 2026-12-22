@@ -1,4 +1,4 @@
-import { pgTable, text, integer, boolean, timestamp, jsonb, serial, real, uuid, index } from "drizzle-orm/pg-core";
+import { pgTable, text, integer, boolean, timestamp, jsonb, serial, real, uuid, index, date } from "drizzle-orm/pg-core";
 
 /** A property manager (Extenteam's customer). */
 export const clients = pgTable("clients", {
@@ -35,6 +35,20 @@ export const petPolicies = pgTable(
   (t) => [index("pet_policies_client_idx").on(t.clientId, t.active)],
 );
 
+/**
+ * A reservation, as the property management system would hold it. The number of nights is
+ * computed from these dates by code; what the guest says about their stay is never used for pricing.
+ */
+export const bookings = pgTable("bookings", {
+  id: text("id").primaryKey(),
+  clientId: text("client_id").notNull().references(() => clients.id),
+  guestName: text("guest_name").notNull(),
+  unit: text("unit").notNull(),
+  checkIn: date("check_in").notNull(),
+  checkOut: date("check_out").notNull(),
+  channel: text("channel").notNull(),
+});
+
 /** Every message the agent handled, from the chat or from a test run. */
 export const runs = pgTable(
   "runs",
@@ -44,6 +58,8 @@ export const runs = pgTable(
     source: text("source", { enum: ["chat", "test"] }).notNull(),
     clientId: text("client_id").notNull().references(() => clients.id),
     policyId: integer("policy_id").references(() => petPolicies.id),
+    bookingId: text("booking_id"),
+    visitorId: text("visitor_id"),
     nights: integer("nights").notNull(),
     guestMessage: text("guest_message").notNull(),
     model: text("model").notNull(),

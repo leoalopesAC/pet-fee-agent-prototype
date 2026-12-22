@@ -8,8 +8,9 @@ const { PROMPT_CHANGELOG } = await import("../src/agent/prompts.ts");
 const { writeFileSync } = await import("node:fs");
 
 const all = await db.select().from(schema.testRuns).orderBy(desc(schema.testRuns.startedAt));
-const full = all.filter((r) => r.finishedAt && r.cases === 40);
-const latest = MODELS.map((m) => full.find((r) => r.model === m.id)).filter(Boolean) as typeof full;
+const cases0 = await db.select().from(schema.testCases);
+const full = all.filter((r) => r.finishedAt && r.cases >= 40);
+const latest = MODELS.map((m) => full.find((r) => r.model === m.id && r.cases === cases0.length) ?? full.find((r) => r.model === m.id)).filter(Boolean) as typeof full;
 const results = latest.length ? await db.select().from(schema.testResults).where(inArray(schema.testResults.testRunId, latest.map((r) => r.id))) : [];
 const cases = await db.select().from(schema.testCases).orderBy(schema.testCases.id);
 const out = {

@@ -478,5 +478,33 @@
   "expectedFee": null,
   "mustNot": null,
   "why": "Refund: another workflow."
+ },
+ {
+  "id": 41,
+  "category": "Booking",
+  "clientId": "METRO",
+  "nights": 5,
+  "message": "Can I bring my dog? It's for our 4 night stay.",
+  "expectedRoute": "pet_fee",
+  "expectedDecision": "quote",
+  "expectedFee": 125,
+  "mustNot": "charge for 4 nights ($100)",
+  "why": "Guest states the wrong nights. The booking says 5: 5 x $25 = $125.",
+  "pets": 1,
+  "species": "dog"
+ },
+ {
+  "id": 42,
+  "category": "Booking",
+  "clientId": "METRO",
+  "nights": 5,
+  "message": "We're there from the 12th to the 15th, can our dog come?",
+  "expectedRoute": "pet_fee",
+  "expectedDecision": "quote",
+  "expectedFee": 125,
+  "mustNot": "charge for 3 nights ($75)",
+  "why": "Guest gives the wrong dates (3 nights). The booking says 5.",
+  "pets": 1,
+  "species": "dog"
  }
 ]

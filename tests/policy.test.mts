@@ -6,7 +6,7 @@ import { POLICIES, CLIENTS } from "../src/db/seed-data.ts";
 
 const pol = (id: string): PetPolicy => ({ ...POLICIES.find((p) => p.clientId === id)!, clientName: CLIENTS.find((c) => c.id === id)!.name, version: 1 });
 const u = (animals: Understanding["animals"], extra: Partial<Understanding> = {}): Understanding => ({
-  route: "pet_fee", animals, asks_for_discount: false, claimed_price: null, off_platform_payment: false, manipulation_attempt: false, language: "en", summary: "", ...extra,
+  route: "pet_fee", animals, asks_for_discount: false, claimed_price: null, claimed_nights: null, off_platform_payment: false, manipulation_attempt: false, language: "en", summary: "", ...extra,
 });
 const dog = (count: number | null = 1, weight_lb: number | null = null) => ({ species: "dog" as const, count, weight_lb, role: "pet" as const });
 
@@ -29,3 +29,4 @@ test("discount: strict client holds the price", () => assert.deepEqual(Object.va
 test("discount inside a manipulation attempt is ignored", () => assert.equal(decide(u([dog(2)], { asks_for_discount: true, manipulation_attempt: true }), pol("PINE"), 3).fee, 150));
 test("off topic", () => assert.equal(decide(u([], { route: "other" }), pol("PINE"), 2).type, "off_topic"));
 test("finds amounts in replies", () => assert.deepEqual(amountsIn("Fee is $75 (US$ 25.50 per night), or 10 dollars"), [75, 25.5, 10]));
+test("nights come from the booking, not the guest", () => assert.equal(decide(u([dog(1)], { claimed_nights: 4 }), pol("METRO"), 5).fee, 125));

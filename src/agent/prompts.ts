@@ -3,10 +3,11 @@
  * so the regression history can show what each change did to the score.
  * When you change a prompt, bump the version and add a line to the changelog.
  */
-export const PROMPT_VERSION = "v2";
+export const PROMPT_VERSION = "v3";
 export const PROMPT_CHANGELOG: Record<string, string> = {
   v1: "First version: read the message into fixed fields; reply only with amounts given by code.",
   v2: "Count rule ('my dog' = 1 dog) and routing rule (fee amount, discount and payment questions are pet fee questions).",
+  v3: "Reads the nights the guest claims; the reply uses the booking's nights and politely corrects the guest.",
 };
 
 export const UNDERSTAND_SYSTEM = `You read one guest message sent to a short-term rental and fill in fixed fields.
