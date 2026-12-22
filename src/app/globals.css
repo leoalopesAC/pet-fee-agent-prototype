@@ -1,53 +1,43 @@
 @import "tailwindcss";
 
 /*
- * Tokens from extenteam.com (Dec 22, 2026): Inter, navy ink, blue accent, pill buttons.
- *
- * One shape system, decided once:
- *   - every control (button, input, chip, tag, switch) is a pill
- *   - every panel is 28px; every object inside a panel (message, card, step) is 18px
- * Depth comes from tone, never from lines or resting shadows:
- *   ground (tone) -> white panels -> tone objects; the "behind the scenes" panel is a navy field.
+ * Tokens from extenteam.com and its product screens (Dec 22, 2026): Inter, navy ink, blue accent.
+ * Layout follows their inbox: a framed app, a list on the left, one conversation, tools on a rail.
+ * Surfaces: a cool ground, white cards with one soft 1px line (their product uses lines, so we do).
+ * Shapes, decided once: cards 20px, bubbles 18px, every control a pill.
  */
 @theme {
   --font-sans: var(--font-inter), "Inter", ui-sans-serif, system-ui, sans-serif;
 
-  /* Nothing meant to be read goes under 13px; secondary text is 15px. */
   --text-xs: 0.8125rem;
   --text-xs--line-height: 1.4;
   --text-sm: 0.9375rem;
   --text-sm--line-height: 1.5;
 
-  --radius-panel: 28px;
+  --radius-panel: 20px;
   --radius-object: 18px;
 
   --color-ink: #11192b;
   --color-body: #353f4d;
-  --color-muted: #4d5769;
+  --color-muted: #5b6577;
   --color-accent: #2762ea;
   --color-accent-strong: #1d4fc4;
-  --color-accent-soft: #e6eeff;
-  --color-ground: #e9edf4;
+  --color-accent-soft: #e8eefd;
+  --color-ground: #f2f4f8;
   --color-panel: #ffffff;
-  --color-object: #f2f5f9;
-  --color-object-2: #e6ebf2;
-
-  --color-night: #11192b;
-  --color-night-object: #1b2438;
-  --color-night-object-2: #263049;
-  --color-night-muted: #9aa5ba;
+  --color-line: #e4e8ef;
+  --color-object: #f4f6f9;
+  --color-object-2: #e9edf3;
 
   --color-ai: #2762ea;
-  --color-ai-soft: #e6eeff;
+  --color-ai-soft: #e8eefd;
   --color-human: #8a4f00;
-  --color-human-soft: #fcebcf;
+  --color-human-soft: #fdf1dc;
   --color-human-bright: #f5b54a;
   --color-good: #127a4a;
   --color-good-soft: #dcf2e6;
-  --color-good-bright: #3ccf8e;
   --color-bad: #b42318;
-  --color-bad-soft: #fde2de;
-  --color-bad-bright: #ff7a6b;
+  --color-bad-soft: #fde5e1;
 }
 
 @layer base {
@@ -119,6 +109,19 @@
   animation: pop 180ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
   transform-origin: top right;
 }
+@keyframes slide {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.slide {
+  animation: slide 260ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
 @keyframes pulse-dot {
   0%,
   100% {
@@ -140,6 +143,7 @@
 @media (prefers-reduced-motion: reduce) {
   .rise,
   .pop,
+  .slide,
   .thinking span {
     animation: none;
   }

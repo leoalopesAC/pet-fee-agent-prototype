@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { DemoState } from "@/server/state";
 import type { ChatResult } from "@/server/agent";
-import { Button, DECISION, Field, Tag, secs, usd } from "./ui";
+import { Button, DECISION, Icon, Tag } from "./ui";
 
 export type Msg = {
   id: string;
@@ -19,10 +19,13 @@ export type Msg = {
 };
 
 type Booking = DemoState["bookings"][number];
+type Model = DemoState["models"][number];
 type Answer = { action: "approve" | "counter" | "decline"; amount?: number; note?: string };
 
 const fmt = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 const addDays = (iso: string, n: number) => new Date(Date.parse(`${iso}T12:00:00`) + n * 86_400_000).toISOString().slice(0, 10);
+const FLOAT = "shadow-[0_24px_60px_-20px_rgba(17,25,43,0.35)]"; // taste-skill-ignore: a real menu that floats over the chat
+const STARTERS = ["Normal request", "70 lb dog", "Fake system message"];
 
 export function Chat(props: {
   client: DemoState["clients"][number];
@@ -34,12 +37,16 @@ export function Chat(props: {
   onSend: (text: string) => void;
   onAnswer: (id: string, runId: string, a: Answer) => void;
   templates: DemoState["templates"];
-  models: DemoState["models"];
+  model: Model;
+  isBest: boolean;
+  onModels: () => void;
 }) {
   const [text, setText] = useState("");
   const list = useRef<HTMLDivElement>(null);
   const busy = props.msgs.some((m) => m.pending);
+  const waiting = props.msgs.find((m) => m.result?.waiting && !m.final);
   const { booking } = props;
+  const first = booking.guestName.split(" ")[0];
 
   useEffect(() => {
     const el = list.current;
@@ -48,149 +55,209 @@ export function Chat(props: {
 
   function submit(t: string) {
     const v = t.trim();
-    if (!v || busy) return;
+    if (!v || busy || waiting) return;
     props.onSend(v);
     setText("");
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      {/* The booking: the one place nights come from. */}
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-object bg-object px-4 py-3.5 sm:px-5">
+    <div className="flex min-h-0 flex-1 flex-col rounded-panel border border-line bg-panel">
+      {/* Who is writing, and the booking the fee is worked out from. */}
+      <div className="flex shrink-0 flex-col items-start gap-3 px-5 pb-4 pt-5 sm:flex-row sm:justify-between sm:gap-6 sm:px-7">
         <div className="min-w-0">
-          <h2 className="truncate text-xl font-semibold">{booking.guestName}</h2>
-          <p className="truncate text-sm text-muted" title={`Booking ${booking.id}`}>
-            {booking.unit} · {booking.channel}
+          <h1 className="text-2xl font-semibold">{booking.guestName}</h1>
+          <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
+            <span className="hidden sm:inline lg:hidden">{props.client.name}</span>
+            <span aria-hidden className="hidden sm:inline lg:hidden">·</span>
+            <span>{booking.unit}</span>
+            <span aria-hidden>·</span>
+            <span>{booking.channel}</span>
+            <span aria-hidden>·</span>
+            <span className="text-ink tnum">
+              {fmt(booking.checkIn)} – {fmt(addDays(booking.checkIn, booking.nights))}
+            </span>
+            <span className="ml-1 inline-flex items-center rounded-full border border-line" role="group" aria-label="Nights in this booking">
+              <button aria-label="One night fewer" onClick={() => props.onNights(Math.max(1, booking.nights - 1))} className="grid h-7 w-7 place-items-center rounded-full text-ink transition-colors hover:bg-object">−</button>
+              <span className="px-1 text-sm font-medium text-ink tnum">{booking.nights} nights</span>
+              <button aria-label="One night more" onClick={() => props.onNights(Math.min(30, booking.nights + 1))} className="grid h-7 w-7 place-items-center rounded-full text-ink transition-colors hover:bg-object">+</button>
+            </span>
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <p className="text-right font-semibold text-ink tnum">
-            {fmt(booking.checkIn)} – {fmt(addDays(booking.checkIn, booking.nights))}
-          </p>
-          <div className="flex items-center gap-1 rounded-full bg-panel p-1" role="group" aria-label="Nights in this booking">
-            <button aria-label="One night fewer" onClick={() => props.onNights(Math.max(1, booking.nights - 1))} className="grid h-8 w-8 place-items-center rounded-full text-lg text-ink transition-[background-color,transform] hover:bg-object active:scale-90">−</button>
-            <span className="min-w-[4.5rem] text-center text-sm font-semibold text-ink tnum">{booking.nights} nights</span>
-            <button aria-label="One night more" onClick={() => props.onNights(Math.min(30, booking.nights + 1))} className="grid h-8 w-8 place-items-center rounded-full text-lg text-ink transition-[background-color,transform] hover:bg-object active:scale-90">+</button>
-          </div>
-        </div>
+        <button onClick={props.onModels} className="hidden h-10 shrink-0 sm:flex items-center gap-2 rounded-full border border-line px-4 text-sm transition-colors hover:bg-object">
+          <Icon name="spark" className="h-4 w-4 text-accent" />
+          <span className="font-medium text-ink">{props.model.label}</span>
+          {props.isBest && <span className="text-muted">best value</span>}
+          <Icon name="chevron" className="h-4 w-4 text-muted" />
+        </button>
       </div>
 
-      <div ref={list} className="scroll-soft -mx-1 mt-3 flex min-h-[220px] flex-1 flex-col gap-3 overflow-y-auto px-1 py-1 xl:min-h-0" aria-live="polite">
+      <div ref={list} className="scroll-soft flex min-h-[300px] flex-1 flex-col gap-6 overflow-y-auto px-5 py-6 sm:px-7 lg:min-h-0" aria-live="polite">
         {props.msgs.length === 0 && (
-          <div className="m-auto w-full max-w-md px-4 py-6">
-            <p className="text-2xl font-semibold leading-tight tracking-tight text-ink">You are {booking.guestName.split(" ")[0]}, the guest.</p>
-            <ul className="mt-4 flex flex-col gap-2 text-base text-ink">
-              <li>→ Pick a test message below, or write your own.</li>
-              <li>→ Switch client and send the same message again.</li>
-              <li>→ Change a pet rule and watch the answer follow.</li>
-              <li>→ Claim the wrong nights: the fee still uses the booking.</li>
-            </ul>
+          <div className="m-auto flex max-w-lg flex-col items-center py-4 text-center">
+            <p className="text-balance text-[1.5rem] font-semibold leading-tight tracking-tight text-ink sm:text-[2.1rem]">
+              Same message, different client.
+              <br />
+              <span className="text-accent">Different answer.</span>
+            </p>
+            <p className="mt-4 text-base leading-relaxed text-body">
+              You are {first}, a guest of {props.client.name}. Ask about a pet. Code applies this client&apos;s rules; the AI reads the message and writes the reply.
+            </p>
+            <div className="mt-7 flex flex-wrap justify-center gap-2">
+              {STARTERS.map((label) => {
+                const t = props.templates.find((x) => x.label === label);
+                return t ? (
+                  <Button key={label} variant="outline" onClick={() => submit(t.text)}>
+                    {label}
+                  </Button>
+                ) : null;
+              })}
+            </div>
+            <p className="mt-4 text-sm text-muted">Then pick another client and send the same message.</p>
           </div>
         )}
         {props.msgs.map((m) => (
-          <Exchange key={m.id} m={m} selected={m.id === props.selectedId} onSelect={() => props.onSelect(m.id)} onAnswer={props.onAnswer} onResend={() => submit(m.text)} models={props.models} busy={busy} />
+          <Exchange key={m.id} m={m} guest={first} selected={m.id === props.selectedId} onSelect={() => props.onSelect(m.id)} onResend={() => submit(m.text)} busy={busy || !!waiting} />
         ))}
       </div>
 
-      <div className="mt-3 shrink-0 rounded-object bg-object p-3">
-        <p className="px-1 pb-2 text-sm font-medium text-ink">Test messages <span className="font-normal text-muted">· scroll for more</span></p>
-        <div className="scroll-soft -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-2">
-          {props.templates.map((t) => (
-            <button
-              key={t.label}
-              disabled={busy}
-              onClick={() => submit(t.text)}
-              title={t.text}
-              className="shrink-0 rounded-full bg-panel px-3 py-1.5 text-sm text-ink transition-[background-color,color,transform] hover:bg-accent-soft hover:text-accent active:scale-95 disabled:opacity-45"
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
-        <form
-          className="mt-3 flex items-center gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            submit(text);
-          }}
-        >
-          <label htmlFor="msg" className="sr-only">Guest message</label>
-          <input
-            id="msg"
-            value={text}
-            maxLength={600}
-            autoComplete="off"
-            onChange={(e) => setText(e.target.value)}
-            placeholder={`Message ${props.client.name} as ${booking.guestName.split(" ")[0]}…`}
-            className="h-12 min-w-0 flex-1 rounded-full bg-panel px-5 text-base text-ink outline-none placeholder:text-muted focus-visible:outline-2 focus-visible:outline-accent"
-          />
-          <Button disabled={busy || !text.trim()} className="h-12 px-6 text-base">
-            Send
-          </Button>
-        </form>
+      <div className="shrink-0 px-3 pb-3 sm:px-4 sm:pb-4">
+        {waiting ? (
+          <Approval key={waiting.id} msg={waiting} guest={first} onAnswer={props.onAnswer} />
+        ) : (
+          <form
+            className="flex items-center gap-1.5 rounded-full bg-object p-1.5"
+            onSubmit={(e) => {
+              e.preventDefault();
+              submit(text);
+            }}
+          >
+            <Templates templates={props.templates} disabled={busy} onPick={submit} />
+            <label htmlFor="msg" className="sr-only">Guest message</label>
+            <input
+              id="msg"
+              value={text}
+              maxLength={600}
+              autoComplete="off"
+              onChange={(e) => setText(e.target.value)}
+              placeholder={`Write as ${first}, the guest…`}
+              className="h-11 min-w-0 flex-1 bg-transparent px-2 text-base text-ink outline-none placeholder:text-muted"
+            />
+            <Button disabled={busy || !text.trim()} className="h-11 px-5">
+              Send
+            </Button>
+          </form>
+        )}
       </div>
     </div>
   );
 }
 
-function Exchange({ m, selected, onSelect, onAnswer, onResend, models, busy }: {
-  m: Msg;
-  selected: boolean;
-  onSelect: () => void;
-  onAnswer: (id: string, runId: string, a: Answer) => void;
-  onResend: () => void;
-  models: DemoState["models"];
-  busy: boolean;
-}) {
-  const r = m.result;
-  const d = r ? DECISION[r.decision] : null;
-  const modelLabel = models.find((x) => x.id === m.model)?.label ?? m.model;
-  const firstReply = r && (r.waiting || m.final) ? holdText(r) : r?.reply;
+/** The test messages live in one menu, so they are there when wanted and out of the way when not. */
+function Templates({ templates, disabled, onPick }: { templates: DemoState["templates"]; disabled: boolean; onPick: (t: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent | KeyboardEvent) => {
+      if (e instanceof KeyboardEvent ? e.key === "Escape" : !box.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", close);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("keydown", close);
+    };
+  }, [open]);
 
   return (
-    <div className="flex flex-col gap-2">
-      <div className="rise group flex items-center justify-end gap-2">
-        <button onClick={onResend} disabled={busy} className="rounded-full px-3 py-1 text-sm font-medium text-accent opacity-0 transition-[opacity,background-color] hover:bg-accent-soft focus-visible:opacity-100 group-hover:opacity-100 disabled:hidden">
-          Send again
-        </button>
-        <p className="max-w-[78%] rounded-object bg-accent px-4 py-2.5 text-[15px] leading-relaxed text-white">{m.text}</p>
+    <div ref={box} className="relative shrink-0">
+      <button type="button" disabled={disabled} onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex h-11 items-center gap-1.5 rounded-full bg-panel px-3.5 text-sm font-medium text-ink transition-colors hover:bg-accent-soft disabled:opacity-45">
+        <span className="sm:hidden">Tests</span>
+        <span className="hidden sm:inline">Test messages</span>
+        <Icon name="chevron" className={`h-4 w-4 text-muted transition-transform ${open ? "" : "rotate-180"}`} />
+      </button>
+      {open && (
+        <div className={`pop absolute bottom-[calc(100%+10px)] left-0 z-30 w-[min(440px,calc(100vw-2.5rem))] rounded-panel border border-line bg-panel p-2 ${FLOAT}`} style={{ transformOrigin: "bottom left" }}>
+          <ul className="scroll-soft flex max-h-[min(420px,60dvh)] flex-col overflow-y-auto">
+            {templates.map((t) => (
+              <li key={t.label}>
+                <button
+                  onClick={() => {
+                    setOpen(false);
+                    onPick(t.text);
+                  }}
+                  className="w-full rounded-object px-3 py-2.5 text-left transition-colors hover:bg-object"
+                >
+                  <span className="block text-sm font-medium text-ink">{t.label}</span>
+                  <span className="block truncate text-sm text-muted">{t.text}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Exchange({ m, guest, selected, onSelect, onResend, busy }: { m: Msg; guest: string; selected: boolean; onSelect: () => void; onResend: () => void; busy: boolean }) {
+  const r = m.result;
+  const d = r ? DECISION[r.decision] : null;
+  const held = r && (r.waiting || m.final);
+  const firstReply = held ? holdText(r) : r?.reply;
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="rise group flex flex-col items-start">
+        <p className="max-w-[80%] rounded-object bg-object px-4 py-3 text-[15px] leading-relaxed text-ink">{m.text}</p>
+        <p className="mt-1.5 flex items-center gap-2 px-1 text-xs text-muted">
+          {guest} · {m.nights} nights
+          <button onClick={onResend} disabled={busy} className="font-medium text-accent opacity-0 transition-opacity hover:underline focus-visible:opacity-100 group-hover:opacity-100 disabled:hidden">
+            Send again
+          </button>
+        </p>
       </div>
 
       {m.pending && (
-        <div className="thinking flex w-fit items-center gap-1.5 rounded-object bg-object px-4 py-3.5" aria-label="Working">
-          <span className="h-2 w-2 rounded-full bg-muted" />
-          <span className="h-2 w-2 rounded-full bg-muted" />
-          <span className="h-2 w-2 rounded-full bg-muted" />
+        <div className="thinking flex w-fit items-center gap-1.5 self-end rounded-object bg-accent-soft px-4 py-3.5" aria-label="Working">
+          <span className="h-2 w-2 rounded-full bg-accent" />
+          <span className="h-2 w-2 rounded-full bg-accent" />
+          <span className="h-2 w-2 rounded-full bg-accent" />
         </div>
       )}
 
-      {m.error && <p className="rise w-fit max-w-[85%] rounded-object bg-bad-soft px-4 py-2.5 text-sm text-bad">{m.error}</p>}
+      {m.error && <p className="rise self-end rounded-object bg-bad-soft px-4 py-3 text-sm text-bad">{m.error}</p>}
 
-      {r && firstReply && <Reply text={firstReply} selected={selected && !m.final} onSelect={onSelect} meta={<>
-        {d && <Tag tone={d.tone}>{d.label}{r.fee != null && r.decision !== "approval" ? ` · $${r.fee}` : ""}</Tag>}
-        <span>{modelLabel} · {secs(r.latencyMs)} · {usd(r.usage.costUsd)} · rules v{r.policyVersion ?? m.policyVersion}, {m.nights} nights</span>
-      </>} />}
+      {r && firstReply && (
+        <Reply text={firstReply} selected={selected && !m.final} onSelect={onSelect}>
+          {d && <Tag tone={held ? "human" : d.tone}>{held ? "Asked the owner" : d.label}{!held && r.fee != null ? ` · $${r.fee}` : ""}</Tag>}
+        </Reply>
+      )}
 
-      {r?.waiting && !m.final && <Approval msg={m} onAnswer={onAnswer} />}
+      {r?.waiting && !m.final && <p className="rise mx-auto rounded-full bg-human-soft px-3.5 py-1.5 text-xs font-medium text-human">Waiting for the owner on WhatsApp</p>}
 
-      {m.final && r && <Reply text={m.final} selected={selected} onSelect={onSelect} meta={<Tag tone="human">After the owner answered{r.fee != null ? ` · $${r.fee}` : " · declined"}</Tag>} />}
+      {m.final && r && (
+        <Reply text={m.final} selected={selected} onSelect={onSelect}>
+          <Tag tone="human">{r.fee != null ? `Owner approved · $${r.fee}` : "Owner declined"}</Tag>
+        </Reply>
+      )}
     </div>
   );
 }
 
-function Reply({ text, selected, onSelect, meta }: { text: string; selected: boolean; onSelect: () => void; meta: React.ReactNode }) {
+function Reply({ text, selected, onSelect, children }: { text: string; selected: boolean; onSelect: () => void; children: React.ReactNode }) {
   return (
-    <button
-      onClick={onSelect}
-      aria-pressed={selected}
-      className={`rise w-fit max-w-[85%] rounded-object px-4 py-3 text-left transition-colors ${selected ? "bg-accent-soft" : "bg-object hover:bg-object-2"}`}
-    >
-      <p className="whitespace-pre-line text-[15px] leading-relaxed text-ink">{text}</p>
-      <span className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
-        {meta}
-        {selected && <span className="font-medium text-accent">Steps shown behind the scenes →</span>}
-      </span>
-    </button>
+    <div className="rise flex flex-col items-end">
+      <p className={`max-w-[80%] whitespace-pre-line rounded-object px-4 py-3 text-[15px] leading-relaxed text-ink transition-colors ${selected ? "bg-accent-soft" : "bg-[#f0f4fe]"}`}>{text}</p>
+      <p className="mt-1.5 flex flex-wrap items-center justify-end gap-2 px-1 text-xs text-muted">
+        <Icon name="spark" className="h-3.5 w-3.5 text-accent" />
+        AI agent
+        {children}
+        <button onClick={onSelect} className="font-medium text-accent-strong hover:underline">
+          How it was decided
+        </button>
+      </p>
+    </div>
   );
 }
 
@@ -201,42 +268,47 @@ function holdText(r: ChatResult) {
   return [...before].reverse().find((s) => s.node === "write_reply")?.detail ?? r.reply;
 }
 
-function Approval({ msg, onAnswer }: { msg: Msg; onAnswer: (id: string, runId: string, a: Answer) => void }) {
+/** When the rules leave a call open, the bottom of the chat becomes the owner's decision. */
+function Approval({ msg, guest, onAnswer }: { msg: Msg; guest: string; onAnswer: (id: string, runId: string, a: Answer) => void }) {
   const w = msg.result!.waiting!;
+  const [other, setOther] = useState(false);
   const [amount, setAmount] = useState<string>(w.proposedFee != null ? String(w.proposedFee) : "");
   const [note, setNote] = useState("");
   const busy = !!msg.resuming;
   const go = (action: Answer["action"]) => onAnswer(msg.id, msg.result!.runId, { action, amount: action === "counter" ? Number(amount) : undefined, note: note.trim() || undefined });
 
   return (
-    <div className="rise ml-auto w-full max-w-md rounded-object bg-human-soft p-4 sm:p-5">
-      <p className="text-sm font-medium text-human">The owner gets this on WhatsApp. You are the owner.</p>
-      <p className="mt-1.5 text-lg font-semibold leading-snug text-ink">{w.summary}</p>
-      <ul className="mt-2 flex flex-col gap-1 text-sm text-body">
-        {w.reasons.map((r) => (
-          <li key={r}>{r}</li>
-        ))}
-      </ul>
-      {w.breakdown && <p className="mt-1 text-sm text-body tnum">Standard fee: {w.breakdown}</p>}
-      <div className="mt-4 flex flex-wrap gap-2">
-        <Button disabled={busy || w.proposedFee == null} onClick={() => go("approve")}>
+    <div className="rise rounded-panel bg-human-soft px-5 py-5 sm:px-6">
+      <p className="text-sm font-medium text-human">You are the owner now. This would arrive on WhatsApp.</p>
+      <p className="mt-1 text-lg font-semibold leading-snug text-ink">{w.summary}</p>
+      <p className="mt-1 text-sm text-body">
+        {w.reasons.join(" ")}
+        {w.breakdown ? ` Standard fee: ${w.breakdown}.` : ""}
+      </p>
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        <Button variant="dark" disabled={busy || w.proposedFee == null} onClick={() => go("approve")}>
           {w.proposedFee != null ? `Approve at $${w.proposedFee}` : "Approve"}
+        </Button>
+        <Button variant="outline" disabled={busy} onClick={() => setOther((o) => !o)} aria-expanded={other}>
+          Different fee
         </Button>
         <Button variant="danger" disabled={busy} onClick={() => go("decline")}>
           Decline
         </Button>
+        {busy && <span className="text-sm text-human">Telling {guest}…</span>}
       </div>
-      <div className="mt-3 flex gap-2">
-        <label className="flex w-32 items-center rounded-full bg-panel px-4 focus-within:outline-2 focus-within:outline-accent">
-          <span className="mr-1 text-muted">$</span>
-          <input aria-label="Different fee" type="number" min={0} value={amount} onChange={(e) => setAmount(e.target.value)} className="h-10 w-full min-w-0 bg-transparent text-sm text-ink outline-none tnum" />
-        </label>
-        <Button variant="soft" className="bg-panel hover:bg-object" disabled={busy || amount === ""} onClick={() => go("counter")}>
-          Approve at this fee
-        </Button>
-      </div>
-      <Field aria-label="Note for the guest (optional)" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Note for the guest (optional)" maxLength={300} className="mt-2 bg-panel" />
-      {busy && <p className="mt-2 text-sm text-human">Sending your answer…</p>}
+      {other && (
+        <div className="pop mt-3 flex flex-wrap gap-2">
+          <label className="flex h-10 w-28 items-center rounded-full border border-line bg-panel px-4 focus-within:border-accent">
+            <span className="mr-1 text-muted">$</span>
+            <input aria-label="Different fee" type="number" min={0} value={amount} onChange={(e) => setAmount(e.target.value)} className="w-full min-w-0 bg-transparent text-sm text-ink outline-none tnum" />
+          </label>
+          <input aria-label="Note for the guest (optional)" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Note for the guest (optional)" maxLength={300} className="h-10 min-w-[180px] flex-1 rounded-full border border-line bg-panel px-4 text-sm text-ink outline-none placeholder:text-muted focus:border-accent" />
+          <Button disabled={busy || amount === ""} onClick={() => go("counter")}>
+            Approve at ${amount || "…"}
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

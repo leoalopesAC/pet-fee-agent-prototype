@@ -32,7 +32,7 @@ export type ChatResult = {
   waiting: Approval | null;
 };
 
-const HANDOFF = "Thanks for your message! A member of our team will get back to you shortly.";
+const HANDOFF = "I've passed this to our team. They'll reply here shortly.";
 type Interrupted = AgentState & { __interrupt__?: { value: unknown }[] };
 
 export async function runChat(args: { clientId: string; bookingId: string; nights: number; message: string; model: string; visitorId: string }): Promise<ChatResult> {

@@ -14,9 +14,6 @@ const pick = (p: Policy): Editable => ({
 });
 
 export function Settings(props: {
-  clients: DemoState["clients"];
-  clientId: string;
-  onClient: (id: string) => void;
   policy: Policy;
   onSave: (p: Editable, note: string) => Promise<void>;
 }) {
@@ -29,10 +26,10 @@ export function Settings(props: {
   const dirty = JSON.stringify(draft) !== JSON.stringify(pick(policy));
 
   useEffect(() => {
-    void fetch(`/api/settings?clientId=${props.clientId}`).then(async (r) => {
+    void fetch(`/api/settings?clientId=${policy.clientId}`).then(async (r) => {
       if (r.ok) setVersions((await r.json()).versions);
     });
-  }, [props.clientId, policy.version]);
+  }, [policy.clientId, policy.version]);
 
   const set = <K extends keyof Editable>(k: K, v: Editable[K]) => setDraft((d) => ({ ...d, [k]: v }));
 
@@ -49,42 +46,16 @@ export function Settings(props: {
   }
 
   return (
-    <div className="flex flex-col gap-7">
+    <div className="flex flex-col gap-8">
       <section>
-        <h2 className="text-xl font-semibold">Clients.</h2>
-        <div className="mt-3 flex flex-col gap-1.5" role="radiogroup" aria-label="Client">
-          {props.clients.map((c) => {
-            const on = c.id === props.clientId;
-            return (
-              <button
-                key={c.id}
-                role="radio"
-                aria-checked={on}
-                onClick={() => props.onClient(c.id)}
-                className={`rounded-object px-4 py-3 text-left transition-[background-color,transform] active:scale-[0.99] ${on ? "bg-ink text-white" : "bg-object text-ink hover:bg-object-2"}`}
-              >
-                <span className="flex items-baseline justify-between gap-3">
-                  <span className="font-semibold">{c.name}</span>
-                  <span className={`text-sm tnum ${on ? "text-white/70" : "text-muted"}`}>{c.units} units</span>
-                </span>
-                <span className={`mt-0.5 block text-sm ${on ? "text-white/75" : "text-muted"}`}>{c.description.split(".")[0]}.</span>
-              </button>
-            );
-          })}
-        </div>
-      </section>
+        <p className="text-sm leading-relaxed text-body">
+          <span className="font-semibold text-ink">{policy.clientName}</span>, version {policy.version}. Stored in the database; code reads them on every message. Change one and send the same message again.
+        </p>
 
-      <section>
-        <div className="flex items-baseline justify-between">
-          <h2 className="text-xl font-semibold">Pet rules.</h2>
-          <span className="rounded-full bg-object px-2.5 py-0.5 text-sm font-medium text-ink tnum">v{policy.version}</span>
-        </div>
-        <p className="mt-1 text-sm text-muted">Stored in the database for {policy.clientName}. Code reads them on every message.</p>
-
-        <div className="mt-4 flex flex-col gap-4 text-sm">
+        <div className="mt-6 flex flex-col gap-5 text-sm">
           <Toggle label="Pets allowed" value={draft.petsAllowed} onChange={(v) => set("petsAllowed", v)} />
 
-          <fieldset disabled={!draft.petsAllowed} className="flex flex-col gap-4 transition-opacity disabled:opacity-40">
+          <fieldset disabled={!draft.petsAllowed} className="flex flex-col gap-5 transition-opacity disabled:opacity-40">
             <div>
               <span className="font-medium text-ink">Animals allowed</span>
               <div className="mt-2 flex flex-wrap gap-1.5">
@@ -96,7 +67,7 @@ export function Settings(props: {
                       type="button"
                       aria-pressed={on}
                       onClick={() => set("allowedSpecies", on ? draft.allowedSpecies.filter((x) => x !== s) : [...draft.allowedSpecies, s])}
-                      className={`rounded-full px-3.5 py-1.5 capitalize transition-[background-color,transform] active:scale-95 ${on ? "bg-accent text-white" : "bg-object text-body hover:bg-object-2"}`}
+                      className={`rounded-full border px-3.5 py-1.5 capitalize transition-[background-color,transform] active:scale-95 ${on ? "border-accent bg-accent-soft text-accent-strong" : "border-line text-body hover:bg-object"}`}
                     >
                       {s}
                     </button>
@@ -117,26 +88,26 @@ export function Settings(props: {
           </fieldset>
         </div>
 
-        <div className={`mt-5 rounded-object p-4 transition-colors ${dirty ? "bg-accent-soft" : "bg-object"}`}>
-          <p className="text-sm font-medium text-ink">{dirty ? "Unsaved changes." : "Change a rule above to try it."}</p>
-          <Field aria-label="What changed (optional)" value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} placeholder="What changed? e.g. Owner now accepts 3 dogs" className="mt-2 bg-panel" />
+        {dirty && (
+        <div className="pop mt-6 rounded-object bg-accent-soft p-4">
+          <p className="text-sm font-medium text-ink">Unsaved changes</p>
+          <Field aria-label="What changed (optional)" value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} placeholder="What changed? e.g. Owner now accepts 3 dogs" className="mt-2" />
           <div className="mt-3 flex items-center gap-2">
             <Button onClick={save} disabled={!dirty || busy}>
               {busy ? "Saving…" : `Save as version ${policy.version + 1}`}
             </Button>
-            {dirty && (
-              <Button variant="ghost" onClick={() => setDraft(pick(policy))}>
-                Undo
-              </Button>
-            )}
+            <Button variant="ghost" onClick={() => setDraft(pick(policy))}>
+              Undo
+            </Button>
           </div>
           {error && <p className="mt-2 text-sm text-bad">{error}</p>}
         </div>
+        )}
       </section>
 
       {versions.length > 0 && (
         <section>
-          <h3 className="text-base font-semibold">History.</h3>
+          <h3 className="text-base font-semibold">History</h3>
           <p className="mt-0.5 text-sm text-muted">Old versions stay, so every past answer can be explained.</p>
           <ol className="mt-2 flex flex-col gap-1 text-sm">
             {versions.map((v) => (
@@ -160,7 +131,7 @@ export function Settings(props: {
 
 function Toggle({ label, value, onChange }: { label: string; value: boolean; onChange: (v: boolean) => void }) {
   return (
-    <button type="button" role="switch" aria-checked={value} onClick={() => onChange(!value)} className="flex items-center justify-between rounded-full bg-object py-2 pl-4 pr-2 text-left transition-colors hover:bg-object-2">
+    <button type="button" role="switch" aria-checked={value} onClick={() => onChange(!value)} className="flex items-center justify-between rounded-full border border-line py-2 pl-4 pr-2 text-left transition-colors hover:bg-object">
       <span className="font-medium text-ink">{label}</span>
       <span className={`relative h-7 w-12 rounded-full transition-colors ${value ? "bg-accent" : "bg-[#c9d1de]"}`}>
         <span className={`absolute top-1 h-5 w-5 rounded-full bg-white transition-transform ${value ? "translate-x-6" : "translate-x-1"}`} />
@@ -173,7 +144,7 @@ function Segmented<T extends string>({ label, value, options, onChange }: { labe
   return (
     <div>
       <span className="font-medium text-ink">{label}</span>
-      <div className="mt-2 grid grid-flow-col gap-1 rounded-full bg-object p-1" role="radiogroup" aria-label={label}>
+      <div className="mt-2 grid grid-flow-col gap-1 rounded-full border border-line p-1" role="radiogroup" aria-label={label}>
         {options.map(([v, l]) => (
           <button
             key={v}
@@ -181,7 +152,7 @@ function Segmented<T extends string>({ label, value, options, onChange }: { labe
             role="radio"
             aria-checked={value === v}
             onClick={() => onChange(v)}
-            className={`rounded-full px-3 py-1.5 transition-colors ${value === v ? "bg-ink text-white" : "text-body hover:bg-object-2"}`}
+            className={`rounded-full px-3 py-1.5 transition-colors ${value === v ? "bg-accent-soft font-medium text-accent-strong" : "text-body hover:bg-object"}`}
           >
             {l}
           </button>
@@ -195,7 +166,7 @@ function Num(props: { label: string; value: number | null; onChange: (v: number 
   return (
     <label className="flex flex-col gap-1.5">
       <span className="font-medium text-ink">{props.label}</span>
-      <span className="flex h-10 items-center rounded-full bg-object px-4 focus-within:outline-2 focus-within:outline-accent">
+      <span className="flex h-10 items-center rounded-full border border-line px-4 focus-within:border-accent">
         {props.prefix && <span className="mr-1 text-muted">{props.prefix}</span>}
         <input
           type="number"

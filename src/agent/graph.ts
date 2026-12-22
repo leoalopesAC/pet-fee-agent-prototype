@@ -87,7 +87,7 @@ export function buildGraph(loadPolicy: PolicyLoader, checkpointer: BaseCheckpoin
     .addNode("decide", async (s) => {
       const t = Date.now();
       const d = decide(s.understanding!, s.policy!, s.nights);
-      const label = { quote: "Quote the fee", approval: "Ask the manager", decline: "Decline", ask_info: "Ask the guest for details", service_animal: "Service animal: no fee", off_topic: "Hand off: not a pet fee question" }[d.type];
+      const label = { quote: "Quote the fee", approval: "Ask the owner", decline: "Decline", ask_info: "Ask the guest for details", service_animal: "Service animal: no fee", off_topic: "Hand off: not a pet fee question" }[d.type];
       return { decision: d, steps: [{ node: "decide", kind: "code", title: `Decision: ${label}`, detail: `${d.reasons.join(" ")}${d.breakdown ? ` ${d.breakdown}.` : ""}`, ms: Date.now() - t, data: d }] };
     })
     .addNode("write_reply", async (s) => {
@@ -133,7 +133,7 @@ export function buildGraph(loadPolicy: PolicyLoader, checkpointer: BaseCheckpoin
         return { feedback, replyCheckOk: false, steps: [{ node: "check_reply", kind: "code", title: "Reply blocked", detail: `The AI ${feedback} Asking it to rewrite.`, ms: Date.now() - t, ok: false }] };
       }
       // Two failures: never send a wrong number. Fall back to a safe, fixed message.
-      const safe = "Thanks for your message! A member of our team will confirm the details with you shortly.";
+      const safe = "A member of our team will confirm the details with you shortly.";
       return { replies: [safe], feedback: null, attempts: 0, replyCheckOk: false, steps: [{ node: "check_reply", kind: "code", title: "Reply blocked twice: safe message sent", detail: `The AI ${feedback} A fixed message was sent instead.`, ms: Date.now() - t, ok: false }] };
     })
     .addNode("ask_manager", async (s) => {

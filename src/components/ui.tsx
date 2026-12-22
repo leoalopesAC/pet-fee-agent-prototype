@@ -1,27 +1,26 @@
 "use client";
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from "react";
 
-/** Every control is a pill. Every panel is rounded-panel; every object inside one is rounded-object. */
+/** Every control is a pill. Cards are rounded-panel with one soft line; bubbles are rounded-object. */
 
-export function Button({ variant = "primary", className = "", ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "soft" | "ghost" | "danger" | "night" }) {
+export function Button({ variant = "primary", className = "", ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "dark" | "outline" | "ghost" | "danger" }) {
   const v = {
     primary: "bg-accent text-white hover:bg-accent-strong",
-    soft: "bg-object-2 text-ink hover:bg-[#dce3ee]",
+    dark: "bg-ink text-white hover:bg-[#232d42]",
+    outline: "border border-line bg-panel text-ink hover:bg-object",
     ghost: "text-accent hover:bg-accent-soft",
-    danger: "bg-bad-soft text-bad hover:bg-[#fbd0ca]",
-    night: "bg-night-object-2 text-white hover:bg-[#313c58]",
+    danger: "border border-line bg-panel text-bad hover:bg-bad-soft",
   }[variant];
   return (
     <button
       {...p}
-      className={`inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition-[background-color,transform,opacity] duration-150 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-45 ${v} ${className}`}
+      className={`inline-flex h-10 items-center justify-center gap-2 rounded-full px-4 text-sm font-medium transition-[background-color,transform,opacity] duration-150 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-45 ${v} ${className}`}
     />
   );
 }
 
-/** A filled pill field: no outline box, a clear focus ring. */
 export function Field({ className = "", ...p }: InputHTMLAttributes<HTMLInputElement>) {
-  return <input {...p} className={`w-full rounded-full bg-object px-4 py-2.5 text-sm text-ink outline-none placeholder:text-muted focus-visible:outline-2 focus-visible:outline-accent ${className}`} />;
+  return <input {...p} className={`h-10 w-full rounded-full border border-line bg-panel px-4 text-sm text-ink outline-none placeholder:text-muted focus-visible:border-accent ${className}`} />;
 }
 
 export function Tag({ tone, children }: { tone: "ai" | "code" | "human" | "good" | "bad" | "neutral"; children: ReactNode }) {
@@ -33,7 +32,24 @@ export function Tag({ tone, children }: { tone: "ai" | "code" | "human" | "good"
     bad: "bg-bad-soft text-bad",
     neutral: "bg-object-2 text-body",
   }[tone];
-  return <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${t}`}>{children}</span>;
+  return <span className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${t}`}>{children}</span>;
+}
+
+/** Small line icons, drawn once here so every icon has the same weight. */
+const PATHS = {
+  steps: "M5 6h14M5 12h9M5 18h5M17 15l3 3-3 3",
+  rules: "M4 7h10M18 7h2M4 17h4M12 17h8M14 4v6M8 14v6",
+  model: "M12 3l1.8 4.6L18.5 9l-4.7 1.6L12 15l-1.8-4.4L5.5 9l4.7-1.4zM18 15l.8 2.2L21 18l-2.2.8L18 21l-.8-2.2L15 18l2.2-.8z",
+  close: "M6 6l12 12M18 6L6 18",
+  chevron: "M6 9l6 6 6-6",
+  spark: "M12 4l1.6 4.4L18 10l-4.4 1.6L12 16l-1.6-4.4L6 10l4.4-1.6z",
+};
+export function Icon({ name, className = "h-5 w-5" }: { name: keyof typeof PATHS; className?: string }) {
+  return (
+    <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className={className}>
+      <path d={PATHS[name]} />
+    </svg>
+  );
 }
 
 export const DECISION: Record<string, { label: string; tone: "good" | "bad" | "human" | "neutral" | "ai" }> = {
